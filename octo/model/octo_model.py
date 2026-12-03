@@ -18,7 +18,7 @@ from octo.data.utils.data_utils import NormalizationType
 from octo.data.utils.text_processing import TextProcessor
 from octo.model.components.action_heads import ActionHead
 from octo.model.octo_module import OctoModule
-from octo.utils.spec import ModuleSpec
+from octo.utils.spec import ModuleSpec, validate_checkpoint_specs
 from octo.utils.typing import Config, Data, Params, PRNGKey, Sequence
 
 
@@ -312,6 +312,10 @@ class OctoModel:
             dataset_statistics = jax.tree_map(
                 np.array, dataset_statistics, is_leaf=lambda x: not isinstance(x, dict)
             )
+
+        # Validate all checkpoint-controlled constructors before importing any of them.
+        validate_checkpoint_specs(config["model"])
+        validate_checkpoint_specs(config["text_processor"])
 
         # create model def (an OctoModule)
         module = OctoModule.create(**config["model"])

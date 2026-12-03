@@ -2,6 +2,49 @@ from functools import partial
 import importlib
 from typing import Any, Dict, Tuple, TypedDict, Union
 
+_ALLOWED_CHECKPOINT_COMPONENTS = frozenset(
+    {
+        ("octo.data.utils.text_processing", "CLIPTextProcessor"),
+        ("octo.data.utils.text_processing", "HFTokenizer"),
+        ("octo.data.utils.text_processing", "MuseEmbedding"),
+        ("octo.model.components.action_heads", "DiffusionActionHead"),
+        ("octo.model.components.action_heads", "L1ActionHead"),
+        ("octo.model.components.action_heads", "MSEActionHead"),
+        ("octo.model.components.action_heads", "TokenPerDimActionHead"),
+        ("octo.model.components.action_heads", "UNetDDPMActionHead"),
+        ("octo.model.components.tokenizers", "ImageTokenizer"),
+        ("octo.model.components.tokenizers", "LanguageTokenizer"),
+        ("octo.model.components.tokenizers", "LowdimObsTokenizer"),
+        ("octo.model.components.vit_encoders", "ResNet26FILM"),
+        ("octo.model.components.vit_encoders", "SmallStem16"),
+        ("octo.model.components.vit_encoders", "SmallStem32"),
+    }
+)
+
+
+def validate_checkpoint_specs(value: Any) -> None:
+    """Reject checkpoint specs that instantiate unapproved importable objects."""
+    if isinstance(value, dict):
+        if set(value) == {"module", "name", "args", "kwargs"}:
+            module = value["module"]
+            name = value["name"]
+            if not isinstance(module, str) or not isinstance(name, str):
+                raise ValueError("Checkpoint component identifiers must be strings")
+            component = (module, name)
+            if component not in _ALLOWED_CHECKPOINT_COMPONENTS:
+                raise ValueError(
+                    f"Checkpoint references an unsupported component: {module}:{name}"
+                )
+            validate_checkpoint_specs(value["args"])
+            validate_checkpoint_specs(value["kwargs"])
+            return
+
+        for nested_value in value.values():
+            validate_checkpoint_specs(nested_value)
+    elif isinstance(value, (list, tuple)):
+        for nested_value in value:
+            validate_checkpoint_specs(nested_value)
+
 
 class ModuleSpec(TypedDict):
     """A JSON-serializable representation of a function or class with some default args and kwargs to pass to
