@@ -51,6 +51,40 @@ Test the installation by finetuning on the debug dataset:
 python scripts/finetune.py --config.pretrained_path=hf://rail-berkeley/octo-small-1.5 --debug
 ```
 
+### Installation troubleshooting
+
+Use a fresh environment with Python 3.10. Octo's dependency versions are tested together, so installing into an environment that already contains JAX, TensorFlow, or NumPy can produce resolver conflicts.
+
+```bash
+python --version
+python -m pip install --upgrade pip -i https://pypi.org/simple
+python -m pip install -e . -i https://pypi.org/simple
+python -m pip install -r requirements.txt -i https://pypi.org/simple
+python -m pip check
+```
+
+If `import octo` fails with `ModuleNotFoundError`, confirm that the command uses the environment where Octo was installed and run `python -m pip install -e .` from the repository root. You can check the imported package location with:
+
+```bash
+python -c "import octo; print(octo.__file__)"
+```
+
+For CPU-only installation, keep the JAX version from `requirements.txt` and verify the backend with:
+
+```bash
+python -c "import jax; print(jax.devices())"
+```
+
+For CUDA or TPU, install the matching JAX extra from the commands above after installing the base requirements. The same check should list the expected accelerator device. A CPU device means that the accelerator build is not active in the current environment.
+
+If importing Octo fails with `cannot import name 'tril' from 'scipy.linalg'`, use a SciPy release before 1.13 in the environment:
+
+```bash
+python -m pip install "scipy>=1.6.0,<1.13"
+```
+
+Then rerun `python -m pip check` and the debug finetuning command. If the error persists, capture the output of `python -m pip freeze` together with the full traceback when reporting the issue.
+
 ## Checkpoints
 
 You can find pretrained Octo checkpoints [here](https://huggingface.co/rail-berkeley).
