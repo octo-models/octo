@@ -69,6 +69,14 @@ If `import octo` fails with `ModuleNotFoundError`, confirm that the command uses
 python -c "import octo; print(octo.__file__)"
 ```
 
+If importing Flax fails with `AttributeError: 'Config' object has no attribute 'define_bool_state'`, the environment has incompatible JAX and Flax versions. Check the active versions and reinstall the versions tested by this repository:
+
+```bash
+python -c "import jax, flax; print(jax.__version__, flax.__version__)"
+python -m pip install --force-reinstall -i https://pypi.org/simple "jax==0.4.20" "flax==0.7.5"
+python -m pip check
+```
+
 For CPU-only installation, keep the JAX version from `requirements.txt` and verify the backend with:
 
 ```bash
